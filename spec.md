@@ -368,6 +368,13 @@ Migration chạy tự động khi backend khởi động (`alembic upgrade head`
 
 - Nhánh `main` luôn chạy được. Mỗi tính năng một nhánh `feat/<tên>`, merge qua PR.
 - Mỗi PR ghi rõ các ID yêu cầu (FR-…/AC-…) mà nó thực hiện.
+- **Commit theo [Conventional Commits](https://www.conventionalcommits.org/):** `<type>(<scope>): <mô tả ngắn>`, viết tiếng Anh, thể mệnh lệnh, không chấm cuối.
+  - `type`: `feat` (tính năng), `fix` (sửa lỗi), `docs` (tài liệu, spec), `test`, `refactor`, `chore` (cấu hình, phụ thuộc), `ci`, `build` (Docker), `perf`, `style`.
+  - `scope` (tùy chọn): `backend`, `frontend`, `db`, `rag`, `ocr`, `eval`, `spec`, `docker`.
+  - Thay đổi phá vỡ tương thích: thêm `!` (ví dụ `feat(api)!: …`) và dòng `BREAKING CHANGE:` ở phần thân.
+  - Ví dụ: `feat(backend): add PDF OCR via Gemini`, `fix(rag): keep chunks within page boundary`, `docs(spec): add retrieval eval section`.
+- Tiêu đề PR cũng theo Conventional Commits. Merge bằng **Squash and merge** để mỗi PR thành đúng một commit sạch trên `main`.
+- Tên nhánh khớp loại commit: `feat/…`, `fix/…`, `docs/…`, `spec/…`, `chore/…`.
 - Đổi spec → PR riêng `spec/<tên>` trước, rồi mới code.
 - Thứ tự dự kiến: (1) khung dự án + Docker + health → (2) upload & xử lý tài liệu → (3) hỏi đáp streaming + trích dẫn → (4) lịch sử hội thoại → (5) bộ đánh giá + chỉnh thông số → (6) README + ảnh demo.
 
