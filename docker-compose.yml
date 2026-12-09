@@ -10,7 +10,9 @@ services:
     volumes:
       - ./data/postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rag -d rag"]
+      # TCP, not the socket: during first-time init Postgres runs a temporary
+      # socket-only server, and the backend must wait for the real one.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U rag -d rag"]
       interval: 2s
       timeout: 5s
       retries: 30
