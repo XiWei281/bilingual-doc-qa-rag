@@ -42,6 +42,9 @@ class FakeModels:
         self.embed_calls: list[list[str]] = []
         self.generate_calls = 0
         self.fail_with: Exception | None = None
+        self.chat_calls: list[dict] = []
+        self.answer_pieces = ["Hợp đồng ", "có hiệu lực ", "12 tháng [1]."]
+        self.fail_after: int | None = None
 
     def embed_content(self, model, contents, config):
         if self.fail_with:
@@ -51,6 +54,22 @@ class FakeModels:
         return SimpleNamespace(
             embeddings=[SimpleNamespace(values=fake_vector(text, dim)) for text in contents]
         )
+
+    async def generate_content_stream(self, model, contents, config):
+        """Async API: `await` returns an async iterator of chunks."""
+        self.chat_calls.append({"contents": contents, "config": config})
+        if self.fail_with:
+            raise self.fail_with
+        pieces = list(self.answer_pieces)
+        fail_after = self.fail_after
+
+        async def chunks():
+            for i, piece in enumerate(pieces):
+                if fail_after is not None and i == fail_after:
+                    raise RuntimeError("stream broke")
+                yield SimpleNamespace(text=piece)
+
+        return chunks()
 
     def generate_content(self, model, contents):
         self.generate_calls += 1
@@ -70,10 +89,10 @@ def fake_gemini(monkeypatch):
     from app.services import gemini
 
     models = FakeModels()
-    monkeypatch.setattr(gemini, "get_client", lambda: SimpleNamespace(models=models))
+    client = SimpleNamespace(models=models, aio=SimpleNamespace(models=models))
     monkeypatch.setattr(gemini.time, "sleep", lambda _s: None)
-    for module in ("app.services.embedding", "app.services.ocr"):
-        monkeypatch.setattr(f"{module}.get_client", lambda: SimpleNamespace(models=models))
+    for module in ("gemini", "embedding", "ocr", "chat"):
+        monkeypatch.setattr(f"app.services.{module}.get_client", lambda: client)
     return models
 
 
