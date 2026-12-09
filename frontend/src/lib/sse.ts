@@ -1,5 +1,5 @@
 // POST + Server-Sent Events. EventSource only does GET, so read the fetch body (spec 8).
-import { API_URL, ApiRequestError, type Citation } from "@/lib/api";
+import { API_URL, ApiRequestError, accessHeaders, type Citation } from "@/lib/api";
 import { strings } from "@/lib/strings";
 
 export type ChatEvent =
@@ -16,7 +16,7 @@ export async function streamMessage(
 ): Promise<void> {
   const res = await fetch(`${API_URL}/conversations/${conversationId}/messages`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...accessHeaders() },
     body: JSON.stringify({ content }),
     signal,
   });

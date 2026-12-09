@@ -1,3 +1,4 @@
+import hmac
 import threading
 from contextlib import asynccontextmanager
 
@@ -36,6 +37,19 @@ async def lifespan(_: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()  # fails fast if GEMINI_API_KEY is missing
     app = FastAPI(title="Bilingual Doc Q&A RAG", lifespan=lifespan)
+
+    @app.middleware("http")
+    async def require_access_key(request: Request, call_next):
+        key = get_settings().access_key
+        open_path = request.method == "OPTIONS" or request.url.path == "/api/health"
+        given = request.headers.get("x-access-key", "")
+        if key and not open_path and not hmac.compare_digest(given.encode(), key.encode()):
+            return await app_error_handler(
+                request, AppError(401, "UNAUTHORIZED", "Mã truy cập không đúng")
+            )
+        return await call_next(request)
+
+    # Added after the access check so CORS wraps it and 401s still carry CORS headers.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

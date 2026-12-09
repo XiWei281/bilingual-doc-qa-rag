@@ -32,6 +32,9 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://rag:rag@db:5432/rag"
     cors_origins: list[str] = ["http://localhost:3000"]
+    # Shared code required in the X-Access-Key header when the app is reachable from the
+    # internet (spec 6.2). Empty = no check (local use).
+    access_key: str = ""
 
 
 @lru_cache

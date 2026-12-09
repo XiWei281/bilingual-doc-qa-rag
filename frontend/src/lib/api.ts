@@ -4,6 +4,19 @@ import { strings } from "@/lib/strings";
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
+// Optional shared access code (spec 6.2), kept in this browser once entered.
+const ACCESS_KEY = "accessKey";
+export const ACCESS_REQUIRED = "access-required";
+
+export function accessHeaders(): Record<string, string> {
+  const key = typeof window === "undefined" ? null : localStorage.getItem(ACCESS_KEY);
+  return key ? { "X-Access-Key": key } : {};
+}
+
+export function saveAccessKey(key: string) {
+  localStorage.setItem(ACCESS_KEY, key);
+}
+
 export type ApiError = { code: string; message: string };
 
 export class ApiRequestError extends Error {
@@ -12,13 +25,18 @@ export class ApiRequestError extends Error {
     public error: ApiError,
   ) {
     super(error.message);
+    if (status === 401) window.dispatchEvent(new Event(ACCESS_REQUIRED));
   }
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
+    res = await fetch(`${API_URL}${path}`, {
+      cache: "no-store",
+      ...init,
+      headers: { ...accessHeaders(), ...init?.headers },
+    });
   } catch {
     throw new ApiRequestError(0, { code: "NETWORK", message: strings.errors.network });
   }

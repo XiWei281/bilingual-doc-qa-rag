@@ -3,6 +3,7 @@
 import { MenuIcon } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import AccessGate from "@/components/AccessGate";
 import ConversationSidebar from "@/components/ConversationSidebar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -22,6 +23,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-dvh">
+      <AccessGate />
       <aside className="hidden w-72 shrink-0 border-r bg-muted/40 md:flex">
         <ConversationSidebar />
       </aside>
