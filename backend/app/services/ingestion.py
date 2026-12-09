@@ -3,6 +3,7 @@
 import logging
 import uuid
 
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import get_settings
@@ -86,3 +87,13 @@ def _mark_failed(db, document_id: uuid.UUID, reason: str) -> None:
             db.commit()
     except SQLAlchemyError:
         log.exception("Could not mark document %s as failed", document_id)
+
+
+def resume_unfinished() -> None:
+    """Reprocess documents left in `processing` by a backend restart (chunks are written in
+    one commit at the end, so an interrupted run left none behind)."""
+    with SessionLocal() as db:
+        ids = list(db.scalars(select(Document.id).where(Document.status == "processing")))
+    for document_id in ids:
+        log.info("Resuming document %s after restart", document_id)
+        process_document(document_id)

@@ -117,3 +117,18 @@ def test_not_found(client):
     ):
         assert res.status_code == 404
         assert res.json() == {"error": {"code": "NOT_FOUND", "message": "Không tìm thấy"}}
+
+
+def test_resume_unfinished_after_restart(client, db):
+    from app.services.ingestion import resume_unfinished
+
+    upload(client, ("b.txt", "Tài liệu tiếng Việt".encode()))
+    doc = db.scalar(select(Document))
+    # simulate a restart mid-processing
+    db.query(Chunk).delete()
+    doc.status, doc.chunk_count = "processing", 0
+    db.commit()
+
+    resume_unfinished()
+    db.refresh(doc)
+    assert doc.status == "ready" and doc.chunk_count > 0

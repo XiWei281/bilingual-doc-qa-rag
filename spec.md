@@ -51,7 +51,7 @@ Mục đích dự án: **học tập + portfolio**. Vì vậy ưu tiên: code s�
 - **FR-DOC-1** Upload file qua giao diện (kéo thả hoặc chọn file), nhiều file một lần.
 - **FR-DOC-2** Chỉ nhận đuôi `.pdf .txt .md .docx .xlsx`. File khác bị từ chối với thông báo tiếng Việt.
 - **FR-DOC-3** Dung lượng tối đa mỗi file: **20 MB** (env `MAX_UPLOAD_MB`). Quá giới hạn → từ chối.
-- **FR-DOC-4** Sau khi upload, tài liệu có trạng thái `processing` → `ready` hoặc `failed` (kèm lý do lỗi). Xử lý chạy nền trong chính backend (FastAPI `BackgroundTasks`), không cần worker riêng.
+- **FR-DOC-4** Sau khi upload, tài liệu có trạng thái `processing` → `ready` hoặc `failed` (kèm lý do lỗi). Xử lý chạy nền trong chính backend (FastAPI `BackgroundTasks`), không cần worker riêng. Khi backend khởi động lại, các tài liệu còn `processing` (bị ngắt giữa chừng) được xử lý lại tự động.
 - **FR-DOC-5** Danh sách tài liệu hiển thị: tên file, loại, dung lượng, số chunk, trạng thái, ngày upload. Trang tự cập nhật trạng thái (polling mỗi 2 giây khi còn tài liệu `processing`).
 - **FR-DOC-6** Xóa tài liệu: xóa bản ghi, file gốc trên đĩa và mọi chunk/embedding liên quan. Có hộp thoại xác nhận.
 - **FR-DOC-7** Upload trùng file (cùng hash SHA-256) → từ chối, báo "Tài liệu đã tồn tại".
