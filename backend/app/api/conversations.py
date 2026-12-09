@@ -2,7 +2,7 @@ import json
 import logging
 import uuid
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Response, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
@@ -11,7 +11,7 @@ from app.db.models import Conversation, Document, Message
 from app.db.session import DbSession, SessionLocal
 from app.errors import AppError, not_found
 from app.schemas import Conversation as ConversationOut
-from app.schemas import ConversationCreate, ConversationDetail, MessageCreate
+from app.schemas import ConversationCreate, ConversationDetail, ConversationRename, MessageCreate
 from app.services import chat, embedding, retrieval
 from app.services.gemini import LLMError
 
@@ -31,6 +31,11 @@ def _get_conversation(db, conversation_id: uuid.UUID) -> Conversation:
     if conversation is None:
         raise not_found()
     return conversation
+
+
+@router.get("", response_model=list[ConversationOut])
+def list_conversations(db: DbSession):
+    return db.scalars(select(Conversation).order_by(Conversation.updated_at.desc())).all()
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=ConversationOut)
@@ -59,6 +64,25 @@ def get_conversation(conversation_id: uuid.UUID, db: DbSession):
         for citation in message.citations or []:
             citation["document_deleted"] = citation["document_id"] not in existing
     return detail
+
+
+@router.patch("/{conversation_id}", response_model=ConversationOut)
+def rename_conversation(conversation_id: uuid.UUID, body: ConversationRename, db: DbSession):
+    conversation = _get_conversation(db, conversation_id)
+    title = body.title.strip()
+    if not title:
+        raise AppError(422, "INVALID_TITLE", "Tiêu đề không hợp lệ")
+    conversation.title = title[:200]
+    db.commit()
+    db.refresh(conversation)
+    return conversation
+
+
+@router.delete("/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_conversation(conversation_id: uuid.UUID, db: DbSession):
+    db.delete(_get_conversation(db, conversation_id))  # messages cascade
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 def _sse(event: str, data: dict) -> str:

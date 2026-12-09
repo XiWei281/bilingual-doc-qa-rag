@@ -25,6 +25,10 @@ class ConversationCreate(BaseModel):
     title: str | None = None
 
 
+class ConversationRename(BaseModel):
+    title: str
+
+
 class Conversation(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
