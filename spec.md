@@ -253,7 +253,7 @@ Kết hợp tìm theo nghĩa (vector) và tìm theo từ khóa (full-text), cả
 
 ### 9.5 Prompt
 
-- Model chat: `gemini-3.8-flash` (cấu hình qua env `CHAT_MODEL`).
+- Model chat: `gemini-3.5-flash-lite` (cấu hình qua env `CHAT_MODEL`). Đổi từ `gemini-3.8-flash` ngày 2026-12-09: khi test với key thật, 3.8 mất 50–180 giây mới ra token đầu và hay lỗi 503 do Google quá tải; flash-lite chỉ mất khoảng 1 giây.
 - System prompt (tóm tắt): chỉ trả lời dựa trên các nguồn đánh số; ghi `[n]` sau mỗi ý lấy từ nguồn n; nếu nguồn không chứa câu trả lời thì nói không tìm thấy, không dùng kiến thức chung; trả lời bằng ngôn ngữ của câu hỏi; không bịa trích dẫn.
 - Nội dung gửi: system prompt + tối đa 6 tin nhắn trước + khối `NGUỒN:` gồm `[n] (tên file, trang/sheet) nội dung chunk` + câu hỏi.
 - `temperature = 0.2`.
@@ -324,7 +324,7 @@ bilingual-doc-qa-rag/
 
 ```
 GEMINI_API_KEY=
-CHAT_MODEL=gemini-3.8-flash
+CHAT_MODEL=gemini-3.5-flash-lite
 EMBEDDING_MODEL=gemini-embedding-001
 EMBEDDING_DIM=768
 OCR_MODEL=gemini-3.5-flash-lite
