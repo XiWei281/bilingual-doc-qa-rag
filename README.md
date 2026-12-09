@@ -37,6 +37,8 @@ docker compose up --build
 
 Database migrations run automatically when the backend starts.
 
+To share a temporary public demo link for free (Cloudflare quick tunnel, protected by `ACCESS_KEY`), see [docs/deploy.md](docs/deploy.md) (Vietnamese).
+
 ## Develop
 
 Backend (needs a local PostgreSQL with pgvector, e.g. `docker compose up db`):
