@@ -68,10 +68,10 @@ def test_rrf_rewards_both_lists(db):
     add_doc(
         db,
         "a.txt",
-        [("vector only", unit(0)), ("both pgvector keyword", [0.9] + [0.0] * 766 + [0.43589])],
+        [("vector only", unit(0)), ("both code A7 keyword", [0.9] + [0.0] * 766 + [0.43589])],
     )
-    sources = retrieval.retrieve(db, "pgvector", unit(0))
-    assert sources[0].content == "both pgvector keyword"
+    sources = retrieval.retrieve(db, "code A7", unit(0))
+    assert sources[0].content == "both code A7 keyword"
     assert sources[0].score > sources[1].score
 
 
@@ -79,3 +79,12 @@ def test_has_ready_documents(db):
     assert not retrieval.has_ready_documents(db)
     add_doc(db, "a.txt", [("x", unit(0))])
     assert retrieval.has_ready_documents(db)
+
+
+def test_common_words_do_not_push_out_vector_hits(db, settings, monkeypatch):
+    monkeypatch.setattr(settings, "top_k", 3)
+    # a big document full of common words, semantically unrelated
+    add_doc(db, "legacy.docx", [(f"how long is it and how is it {i}", unit(1)) for i in range(10)])
+    add_doc(db, "contract.txt", [("Hiệu lực 12 tháng kể từ ngày ký", unit(0))])
+    sources = retrieval.retrieve(db, "How long is the contract valid?", unit(0))
+    assert sources[0].filename == "contract.txt"
