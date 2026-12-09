@@ -366,14 +366,15 @@ Migration chạy tự động khi backend khởi động (`alembic upgrade head`
 
 ## 15. Quy trình làm việc
 
-- Nhánh `main` luôn chạy được. Mỗi tính năng một nhánh `feat/<tên>`, merge qua PR.
+- Hai nhánh cố định (Allen chốt 2026-12-09): **`d_dev`** là nhánh phát triển; **`main`** là nhánh ổn định (vai trò "master", không đổi tên). Mỗi tính năng một nhánh `feat/<tên>` tách từ `d_dev`, mở PR vào `d_dev`. Claude tự review, test, CI xanh thì squash merge vào `d_dev`. Đưa `d_dev` lên `main` chỉ khi Allen yêu cầu.
+- Nhánh `main` và `d_dev` luôn chạy được.
 - Mỗi PR ghi rõ các ID yêu cầu (FR-…/AC-…) mà nó thực hiện.
 - **Commit theo [Conventional Commits](https://www.conventionalcommits.org/):** `<type>(<scope>): <mô tả ngắn>`, viết tiếng Anh, thể mệnh lệnh, không chấm cuối.
   - `type`: `feat` (tính năng), `fix` (sửa lỗi), `docs` (tài liệu, spec), `test`, `refactor`, `chore` (cấu hình, phụ thuộc), `ci`, `build` (Docker), `perf`, `style`.
   - `scope` (tùy chọn): `backend`, `frontend`, `db`, `rag`, `ocr`, `eval`, `spec`, `docker`.
   - Thay đổi phá vỡ tương thích: thêm `!` (ví dụ `feat(api)!: …`) và dòng `BREAKING CHANGE:` ở phần thân.
   - Ví dụ: `feat(backend): add PDF OCR via Gemini`, `fix(rag): keep chunks within page boundary`, `docs(spec): add retrieval eval section`.
-- Tiêu đề PR cũng theo Conventional Commits. Merge bằng **Squash and merge** để mỗi PR thành đúng một commit sạch trên `main`.
+- Tiêu đề PR cũng theo Conventional Commits. Merge bằng **Squash and merge** để mỗi PR thành đúng một commit sạch trên `d_dev`. Không xếp chồng PR lên nhau khi tránh được, để lịch sử thẳng.
 - Tên nhánh khớp loại commit: `feat/…`, `fix/…`, `docs/…`, `spec/…`, `chore/…`.
 - Đổi spec → PR riêng `spec/<tên>` trước, rồi mới code.
 - Thứ tự dự kiến: (1) khung dự án + Docker + health → (2) upload & xử lý tài liệu → (3) hỏi đáp streaming + trích dẫn → (4) lịch sử hội thoại → (5) bộ đánh giá + chỉnh thông số → (6) README + ảnh demo.
