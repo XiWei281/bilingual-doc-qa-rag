@@ -83,7 +83,8 @@ def _migrate(url: str) -> None:
     command.upgrade(cfg, "head")
 
 
-def _ingest(reingest: bool) -> None:
+def _ingest(reingest: bool) -> list[str]:
+    """Load eval/docs; returns the names of files that did not end up ready."""
     from pathlib import PurePath
 
     from sqlalchemy import delete, select
@@ -95,6 +96,7 @@ def _ingest(reingest: bool) -> None:
     from app.services.parsing import SUPPORTED_TYPES
 
     files = sorted(p for p in DOCS_DIR.iterdir() if p.is_file())
+    failed: list[str] = []
     with SessionLocal() as db:
         if reingest:
             db.execute(delete(Document))
@@ -126,6 +128,9 @@ def _ingest(reingest: bool) -> None:
             process_document(doc.id)
             db.refresh(doc)
             print(doc.status, doc.error or doc.warning or f"{doc.chunk_count} chunks")
+            if doc.status != "ready":
+                failed.append(path.name)
+    return failed
 
 
 def _run(questions: list[dict], mode: str) -> list[dict]:
@@ -168,7 +173,10 @@ def main() -> None:
     url = _use_eval_database()
     _migrate(url)
     print(f"Loading documents from {DOCS_DIR} into {EVAL_DB}")
-    _ingest(args.reingest)
+    failed = _ingest(args.reingest)
+    if failed:
+        # Scores without these documents would be misleading; rerun later (ready ones are reused).
+        sys.exit(f"Not ready: {', '.join(failed)}. Fix or remove them, then run again.")
 
     from app.config import get_settings
 
