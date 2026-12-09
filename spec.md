@@ -1,4 +1,4 @@
-# spec.md — Bilingual Doc Q&A RAG (v1.0)
+# spec.md — Bilingual Doc Q&A RAG (v1.1)
 
 > **Trạng thái:** v1.0, có hiệu lực khi PR đầu tiên được merge. Gặp điểm chưa có trong spec: hỏi lại, không tự đoán.
 > **Nguyên tắc:** File này là nguồn sự thật duy nhất. Mọi code, PR, test phải theo đúng spec. Muốn làm khác spec thì sửa spec trước (qua PR riêng), rồi mới sửa code.
@@ -29,7 +29,7 @@ Mục đích dự án: **học tập + portfolio**. Vì vậy ưu tiên: code s�
 | Nguồn tri thức | Chỉ upload file: PDF, TXT, MD, DOCX, XLSX |
 | Ngôn ngữ | Tài liệu & câu hỏi: Việt + Anh. UI: tiếng Việt |
 | LLM + embedding | Gemini API (khóa `GEMINI_API_KEY`) |
-| Frontend | Next.js + TypeScript |
+| Frontend | Next.js + TypeScript + shadcn/ui (Tailwind CSS) — xem 6.1 |
 | Backend | FastAPI (Python) — một service duy nhất |
 | Database | PostgreSQL + pgvector |
 | Chạy | Docker Compose (db + backend + frontend) |
@@ -51,7 +51,7 @@ Mục đích dự án: **học tập + portfolio**. Vì vậy ưu tiên: code s�
 - **FR-DOC-1** Upload file qua giao diện (kéo thả hoặc chọn file), nhiều file một lần.
 - **FR-DOC-2** Chỉ nhận đuôi `.pdf .txt .md .docx .xlsx`. File khác bị từ chối với thông báo tiếng Việt.
 - **FR-DOC-3** Dung lượng tối đa mỗi file: **20 MB** (env `MAX_UPLOAD_MB`). Quá giới hạn → từ chối.
-- **FR-DOC-4** Sau khi upload, tài liệu có trạng thái `processing` → `ready` hoặc `failed` (kèm lý do lỗi). Xử lý chạy nền trong chính backend (FastAPI `BackgroundTasks`), không cần worker riêng.
+- **FR-DOC-4** Sau khi upload, tài liệu có trạng thái `processing` → `ready` hoặc `failed` (kèm lý do lỗi). Xử lý chạy nền trong chính backend (FastAPI `BackgroundTasks`), không cần worker riêng. Khi backend khởi động lại, các tài liệu còn `processing` (bị ngắt giữa chừng) được xử lý lại tự động.
 - **FR-DOC-5** Danh sách tài liệu hiển thị: tên file, loại, dung lượng, số chunk, trạng thái, ngày upload. Trang tự cập nhật trạng thái (polling mỗi 2 giây khi còn tài liệu `processing`).
 - **FR-DOC-6** Xóa tài liệu: xóa bản ghi, file gốc trên đĩa và mọi chunk/embedding liên quan. Có hộp thoại xác nhận.
 - **FR-DOC-7** Upload trùng file (cùng hash SHA-256) → từ chối, báo "Tài liệu đã tồn tại".
@@ -90,7 +90,7 @@ Mục đích dự án: **học tập + portfolio**. Vì vậy ưu tiên: code s�
 - **NFR-2** Khóa API chỉ nằm ở backend, không bao giờ gửi về frontend, không commit vào git (`.env` trong `.gitignore`; repo bật Secret scanning + Push protection).
 - **NFR-3** Token đầu tiên của câu trả lời xuất hiện trong ≤ 3 giây (điều kiện mạng bình thường).
 - **NFR-4** Toàn bộ chuỗi trên UI là tiếng Việt, gom ở một file (`frontend/src/lib/strings.ts`).
-- **NFR-5** Ít phụ thuộc: chỉ thêm thư viện khi spec cần.
+- **NFR-5** Ít phụ thuộc: chỉ thêm thư viện khi spec cần. (Ngoại lệ đã duyệt: shadcn/ui và các gói nó cần, xem 6.1.)
 - **NFR-6** Test: `pytest` cho backend, Gemini được giả lập (mock) nên test không cần API key. Bắt buộc test: parsing (mỗi loại file), chunking, citation parsing, các API chính. Frontend: `eslint` + `tsc` + `next build`.
 - **NFR-7** CI: GitHub Actions chạy trên mỗi PR: `ruff check` + `pytest` (backend, có service Postgres+pgvector), `npm run lint` + `npm run build` (frontend). PR chỉ merge khi CI xanh.
 
@@ -98,7 +98,7 @@ Mục đích dự án: **học tập + portfolio**. Vì vậy ưu tiên: code s�
 
 ```
 Trình duyệt ──HTTP/SSE──▶ Next.js (frontend, :3000)
-                              │  gọi thẳng API backend (CORS cho http://localhost:3000)
+                              │  /api/* được Next.js chuyển tiếp (rewrites)
                               ▼
                          FastAPI (backend, :8000) ──▶ Gemini API (chat + embedding)
                               │
@@ -107,11 +107,26 @@ Trình duyệt ──HTTP/SSE──▶ Next.js (frontend, :3000)
                     File gốc: volume ./data/uploads
 ```
 
-- 3 container: `db`, `backend`, `frontend`.
+- 3 container: `db`, `backend`, `frontend`; thêm `tunnel` (cloudflared, profile `tunnel`) khi cần link demo công khai — xem `docs/deploy.md`.
 - Mọi thao tác lưu/đọc/xóa file gốc chỉ nằm trong `services/storage.py` (3 hàm `save`, `open`, `delete`), để sau này đổi sang MinIO chỉ sửa một file.
 - Backend chia lớp đơn giản: `api/` (route) → `services/` (logic) → `db/` (truy vấn). Không thêm lớp trừu tượng khác.
 - Truy cập DB: SQLAlchemy 2.x + Alembic migration. Driver `psycopg` 3.
-- Frontend gọi backend trực tiếp qua `NEXT_PUBLIC_API_URL`.
+- Trình duyệt chỉ gọi Next.js; Next.js chuyển tiếp `/api/*` sang FastAPI (rewrites trong `next.config.ts`, địa chỉ backend lấy từ `BACKEND_URL` lúc build). Một origin duy nhất nên không cần CORS và chỉ cần đưa một cổng (3000) ra Internet.
+
+### 6.1 Giao diện (UI)
+
+Mục tiêu: giao diện gọn, có chủ đích, **không có "vẻ AI làm"** (Allen chốt 2026-12-09).
+
+- **UI-1 Component:** dùng **shadcn/ui** (Tailwind CSS + Radix, icon `lucide-react`). Component được sinh vào `frontend/src/components/ui/` bằng CLI `shadcn` và chỉ thêm component nào thật sự dùng. Không tự viết lại thứ shadcn đã có (Button, Table, Dialog, AlertDialog, Popover, Badge, Input, Textarea, ScrollArea, Sonner…).
+- **UI-2 Hộp thoại xác nhận** (FR-DOC-6, FR-CONV-3) dùng `AlertDialog` của shadcn, không dùng `window.confirm`. Thông báo lỗi/thành công dùng toast (`sonner`).
+- **UI-3 Taste skill — bắt buộc cho AI:** mỗi khi AI viết hoặc sửa code giao diện (trang, component, CSS), AI phải nạp và làm theo **taste skill** của Allen (skill `taste-skill` từ [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill), gọi bằng `/taste-skill`) *trước khi* viết code. Nếu phiên làm việc không có skill này thì dừng lại hỏi Allen, không tự bỏ qua. Skill này viết cho website giới thiệu (hero, mỗi section một màn hình, ảnh chụp, gate); với app này chỉ áp dụng **các quy tắc chung** của nó: một hệ thống nút/bo góc/thẻ, không màu tím, hover và nhấn có phản hồi, chữ rõ ràng (nút = động từ + đối tượng), kiểm tra ở 390 và 320 px, vùng bấm ≥ 44 px trên điện thoại, focus và tương phản (Allen chốt 2026-12-09). Không làm landing page. Mỗi PR có thay đổi UI ghi rõ đã áp dụng taste skill và kèm ảnh chụp màn hình.
+- **UI-4 Quy tắc chống "vẻ AI":** không gradient tím/xanh, không glassmorphism, không emoji làm icon, không đổ bóng và bo góc quá đà, không chữ gradient, không câu chữ marketing sáo rỗng. Bảng màu trung tính + **một** màu nhấn; khoảng cách theo thang của Tailwind; phân cấp bằng cỡ chữ, độ đậm và khoảng trắng thay vì khung viền chồng chất.
+- **UI-5 Chữ:** một font sans hỗ trợ đầy đủ tiếng Việt có dấu, nạp qua `next/font` với subset `vietnamese`.
+- **UI-6** Hỗ trợ sáng/tối theo cài đặt hệ thống (biến màu của shadcn), bố cục dùng được từ 360 px (điện thoại) trở lên, điều khiển được bằng bàn phím.
+
+### 6.2 Mã truy cập (khi đưa app ra Internet)
+
+App không có đăng nhập. Khi chạy công khai (ví dụ qua Cloudflare Tunnel), đặt `ACCESS_KEY` trong `.env`: mọi request `/api/*` (trừ `/api/health` và preflight `OPTIONS`) phải có header `X-Access-Key` đúng mã, sai thì `401 UNAUTHORIZED`. Frontend gặp 401 thì hiện hộp thoại nhập mã, lưu mã trong `localStorage` của trình duyệt. Để trống `ACCESS_KEY` = không kiểm tra (chạy local). Allen chốt 2026-12-09.
 
 ## 7. Mô hình dữ liệu
 
@@ -161,7 +176,7 @@ messages (
 )
 ```
 
-Ghi chú: `citations` lưu bản sao `filename` + `snippet` để vẫn hiển thị được khi tài liệu bị xóa (FR-CITE-5). 
+Ghi chú: `citations` lưu bản sao `filename` + `snippet` để vẫn hiển thị được khi tài liệu bị xóa (FR-CITE-5). `GET /conversations/{id}` thêm trường `document_deleted` (true/false) vào mỗi trích dẫn, tính lúc đọc.
 
 ## 8. API contract (prefix `/api`)
 
@@ -233,16 +248,16 @@ Chuẩn hóa: Unicode NFC (quan trọng cho tiếng Việt), gộp khoảng tr�
 Kết hợp tìm theo nghĩa (vector) và tìm theo từ khóa (full-text), cả hai đều trong PostgreSQL, không thêm service.
 
 1. **Vector:** nhúng câu hỏi → lấy top `CANDIDATES = 20` chunk theo cosine distance (pgvector, HNSW).
-2. **Từ khóa:** `websearch_to_tsquery('simple', câu hỏi)` trên cột `content_tsv` → lấy top 20 theo `ts_rank_cd`. Cấu hình `simple` (không stemming) vì Postgres không có từ điển tiếng Việt; vẫn hoạt động cho cả Việt và Anh, mạnh nhất với mã số, tên riêng, con số.
+2. **Từ khóa:** chỉ tìm các **mã/số** trong câu hỏi (từ có chứa chữ số, ví dụ `HĐ-2024-0815`, `2024`), nối bằng OR, qua `websearch_to_tsquery('simple', …)` trên cột `content_tsv` → lấy top 20 theo `ts_rank_cd`. Câu hỏi không có mã/số thì chỉ dùng vector. Lý do (test với key thật 2026-12-09): khi OR toàn bộ từ, các từ thông dụng ("how", "is", "bao", "nhiêu"…) khớp hàng loạt chunk của tài liệu lớn, đẩy chunk đúng của vector ra khỏi top K. Cấu hình `simple` (không stemming) vì Postgres không có từ điển tiếng Việt.
 3. **Gộp bằng RRF** (Reciprocal Rank Fusion): `score = Σ 1/(60 + rank)` trên hai danh sách → lấy top `TOP_K = 6`.
-4. **Không tìm thấy** (FR-CHAT-7) khi: chunk vector tốt nhất có độ tương đồng < `MIN_SCORE = 0.5` **và** tìm từ khóa không có kết quả nào. (Giá trị khởi điểm, sẽ chỉnh khi thử với tài liệu thật.)
+4. **Không tìm thấy** (FR-CHAT-7) khi: chunk vector tốt nhất có độ tương đồng < `MIN_SCORE = 0.5` **và** không có **mã/số** nào trong câu hỏi (từ có chứa chữ số, ví dụ `HĐ-2024-0815`, `2024`) xuất hiện trong tài liệu. (Giá trị khởi điểm, sẽ chỉnh khi thử với tài liệu thật.)
 5. Câu hỏi nối tiếp: dùng câu hỏi hiện tại (không viết lại câu hỏi bằng LLM, giữ đơn giản).
 6. Tất cả gói trong **một câu SQL** (2 CTE + gộp RRF) ở `services/retrieval.py`.
 7. `score` trả về trong trích dẫn = điểm RRF; kèm `vector_similarity` để debug.
 
 ### 9.5 Prompt
 
-- Model chat: `gemini-3.8-flash` (cấu hình qua env `CHAT_MODEL`).
+- Model chat: `gemini-3.5-flash-lite` (cấu hình qua env `CHAT_MODEL`). Đổi từ `gemini-3.8-flash` ngày 2026-12-09: khi test với key thật, 3.8 mất 50–180 giây mới ra token đầu và hay lỗi 503 do Google quá tải; flash-lite chỉ mất khoảng 1 giây.
 - System prompt (tóm tắt): chỉ trả lời dựa trên các nguồn đánh số; ghi `[n]` sau mỗi ý lấy từ nguồn n; nếu nguồn không chứa câu trả lời thì nói không tìm thấy, không dùng kiến thức chung; trả lời bằng ngôn ngữ của câu hỏi; không bịa trích dẫn.
 - Nội dung gửi: system prompt + tối đa 6 tin nhắn trước + khối `NGUỒN:` gồm `[n] (tên file, trang/sheet) nội dung chunk` + câu hỏi.
 - `temperature = 0.2`.
@@ -294,7 +309,7 @@ bilingual-doc-qa-rag/
 │   │   ├── main.py          # tạo app, CORS, router
 │   │   ├── config.py        # đọc env (pydantic-settings)
 │   │   ├── api/             # documents.py, conversations.py, health.py
-│   │   ├── services/        # storage.py, ocr.py, parsing.py, chunking.py, embedding.py, retrieval.py, chat.py
+│   │   ├── services/        # storage.py, gemini.py (client + thử lại), ocr.py, parsing.py, chunking.py, embedding.py, ingestion.py, retrieval.py, chat.py
 │   │   ├── db/              # models.py, session.py
 │   │   └── schemas.py       # Pydantic request/response
 │   ├── eval/            # docs/, questions.json, run_eval.py, results/
@@ -305,6 +320,7 @@ bilingual-doc-qa-rag/
     └── src/
         ├── app/             # page.tsx (chat), documents/page.tsx
         ├── components/      # ChatWindow, MessageList, CitationPopover, ConversationSidebar, UploadDropzone, DocumentTable
+        │   └── ui/          # component sinh bởi shadcn/ui (6.1)
         └── lib/             # api.ts, sse.ts, strings.ts
 ```
 
@@ -312,7 +328,7 @@ bilingual-doc-qa-rag/
 
 ```
 GEMINI_API_KEY=
-CHAT_MODEL=gemini-3.8-flash
+CHAT_MODEL=gemini-3.5-flash-lite
 EMBEDDING_MODEL=gemini-embedding-001
 EMBEDDING_DIM=768
 OCR_MODEL=gemini-3.5-flash-lite
@@ -325,8 +341,8 @@ TOP_K=6
 CANDIDATES=20
 MIN_SCORE=0.5
 MAX_UPLOAD_MB=20
+ACCESS_KEY=
 DATABASE_URL=postgresql+psycopg://rag:rag@db:5432/rag
-NEXT_PUBLIC_API_URL=http://localhost:8000/api
 ```
 
 ## 13. Cách chạy
@@ -366,14 +382,15 @@ Migration chạy tự động khi backend khởi động (`alembic upgrade head`
 
 ## 15. Quy trình làm việc
 
-- Nhánh `main` luôn chạy được. Mỗi tính năng một nhánh `feat/<tên>`, merge qua PR.
+- Hai nhánh cố định (Allen chốt 2026-12-09): **`d_dev`** là nhánh phát triển; **`main`** là nhánh ổn định (vai trò "master", không đổi tên). Mỗi tính năng một nhánh `feat/<tên>` tách từ `d_dev`, mở PR vào `d_dev`. Claude tự review, test, CI xanh thì squash merge vào `d_dev`. Đưa `d_dev` lên `main` chỉ khi Allen yêu cầu.
+- Nhánh `main` và `d_dev` luôn chạy được.
 - Mỗi PR ghi rõ các ID yêu cầu (FR-…/AC-…) mà nó thực hiện.
 - **Commit theo [Conventional Commits](https://www.conventionalcommits.org/):** `<type>(<scope>): <mô tả ngắn>`, viết tiếng Anh, thể mệnh lệnh, không chấm cuối.
   - `type`: `feat` (tính năng), `fix` (sửa lỗi), `docs` (tài liệu, spec), `test`, `refactor`, `chore` (cấu hình, phụ thuộc), `ci`, `build` (Docker), `perf`, `style`.
   - `scope` (tùy chọn): `backend`, `frontend`, `db`, `rag`, `ocr`, `eval`, `spec`, `docker`.
   - Thay đổi phá vỡ tương thích: thêm `!` (ví dụ `feat(api)!: …`) và dòng `BREAKING CHANGE:` ở phần thân.
   - Ví dụ: `feat(backend): add PDF OCR via Gemini`, `fix(rag): keep chunks within page boundary`, `docs(spec): add retrieval eval section`.
-- Tiêu đề PR cũng theo Conventional Commits. Merge bằng **Squash and merge** để mỗi PR thành đúng một commit sạch trên `main`.
+- Tiêu đề PR cũng theo Conventional Commits. Merge bằng **Squash and merge** để mỗi PR thành đúng một commit sạch trên `d_dev`. Không xếp chồng PR lên nhau khi tránh được, để lịch sử thẳng.
 - Tên nhánh khớp loại commit: `feat/…`, `fix/…`, `docs/…`, `spec/…`, `chore/…`.
 - Đổi spec → PR riêng `spec/<tên>` trước, rồi mới code.
 - Thứ tự dự kiến: (1) khung dự án + Docker + health → (2) upload & xử lý tài liệu → (3) hỏi đáp streaming + trích dẫn → (4) lịch sử hội thoại → (5) bộ đánh giá + chỉnh thông số → (6) README + ảnh demo.
@@ -394,4 +411,5 @@ Migration chạy tự động khi backend khởi động (`alembic upgrade head`
 | Q-11 | Redis, MinIO | Không dùng trong MVP, để sau — Allen chốt 2026-12-08 |
 | Q-12 | Bộ đánh giá tìm kiếm | Có (mục 9.7) — Allen chốt 2026-12-08 |
 | Q-13 | Ai soạn tài liệu + câu hỏi đánh giá? | Allen dùng tài liệu thật, tự soạn câu hỏi; không commit lên repo — Allen chốt 2026-12-08 |
+| Q-14 | Thư viện giao diện, phong cách | shadcn/ui; AI bắt buộc dùng taste skill khi làm UI (6.1) — Allen chốt 2026-12-09 |
 | Q-09 | Ngôn ngữ tài liệu dự án | `spec.md` tiếng Việt; `README.md` tiếng Anh (portfolio) |
