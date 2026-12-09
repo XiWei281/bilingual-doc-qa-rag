@@ -98,7 +98,7 @@ Mục đích dự án: **học tập + portfolio**. Vì vậy ưu tiên: code s�
 
 ```
 Trình duyệt ──HTTP/SSE──▶ Next.js (frontend, :3000)
-                              │  gọi thẳng API backend (CORS cho http://localhost:3000)
+                              │  /api/* được Next.js chuyển tiếp (rewrites)
                               ▼
                          FastAPI (backend, :8000) ──▶ Gemini API (chat + embedding)
                               │
@@ -107,11 +107,11 @@ Trình duyệt ──HTTP/SSE──▶ Next.js (frontend, :3000)
                     File gốc: volume ./data/uploads
 ```
 
-- 3 container: `db`, `backend`, `frontend`.
+- 3 container: `db`, `backend`, `frontend`; thêm `tunnel` (cloudflared, profile `tunnel`) khi cần link demo công khai — xem `docs/deploy.md`.
 - Mọi thao tác lưu/đọc/xóa file gốc chỉ nằm trong `services/storage.py` (3 hàm `save`, `open`, `delete`), để sau này đổi sang MinIO chỉ sửa một file.
 - Backend chia lớp đơn giản: `api/` (route) → `services/` (logic) → `db/` (truy vấn). Không thêm lớp trừu tượng khác.
 - Truy cập DB: SQLAlchemy 2.x + Alembic migration. Driver `psycopg` 3.
-- Frontend gọi backend trực tiếp qua `NEXT_PUBLIC_API_URL`.
+- Trình duyệt chỉ gọi Next.js; Next.js chuyển tiếp `/api/*` sang FastAPI (rewrites trong `next.config.ts`, địa chỉ backend lấy từ `BACKEND_URL` lúc build). Một origin duy nhất nên không cần CORS và chỉ cần đưa một cổng (3000) ra Internet.
 
 ### 6.1 Giao diện (UI)
 
@@ -343,7 +343,6 @@ MIN_SCORE=0.5
 MAX_UPLOAD_MB=20
 ACCESS_KEY=
 DATABASE_URL=postgresql+psycopg://rag:rag@db:5432/rag
-NEXT_PUBLIC_API_URL=http://localhost:8000/api
 ```
 
 ## 13. Cách chạy

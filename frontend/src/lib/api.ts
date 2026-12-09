@@ -1,8 +1,7 @@
-// Backend client. The frontend calls FastAPI directly (spec section 6).
+// Backend client. Same-origin /api, proxied to FastAPI by next.config.ts (spec section 6).
 import { strings } from "@/lib/strings";
 
-export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
+export const API_URL = "/api";
 
 // Optional shared access code (spec 6.2), kept in this browser once entered.
 const ACCESS_KEY = "accessKey";
