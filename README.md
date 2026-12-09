@@ -2,7 +2,7 @@
 
 Ask questions about your own documents in **Vietnamese or English** and get streaming answers with clickable citations to the exact source passage.
 
-> **Status:** specification stage. The full specification lives in [`spec.md`](spec.md) (written in Vietnamese) and is the single source of truth for all implementation work. No application code yet.
+> **Status:** in development. The full specification lives in [`spec.md`](spec.md) (written in Vietnamese) and is the single source of truth for all implementation work. Done so far: project scaffold (Docker Compose, FastAPI, Next.js, database schema, health check, CI).
 
 ## Planned features
 
@@ -23,6 +23,41 @@ Ask questions about your own documents in **Vietnamese or English** and get stre
 | Database | PostgreSQL + pgvector |
 | LLM, embeddings, OCR | Google Gemini API |
 | Runtime | Docker Compose |
+
+## Run it
+
+```bash
+cp .env.example .env      # fill in GEMINI_API_KEY
+docker compose up --build
+```
+
+- Frontend: http://localhost:3000
+- Backend API docs: http://localhost:8000/docs
+- Health check: http://localhost:8000/api/health
+
+Database migrations run automatically when the backend starts.
+
+## Develop
+
+Backend (needs a local PostgreSQL with pgvector, e.g. `docker compose up db`):
+
+```bash
+cd backend
+python -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+createdb -h localhost -U rag rag_test   # once; tests use this database
+ruff check . && ruff format --check . && pytest
+```
+
+Tests mock Gemini, so they never need a real API key.
+
+Frontend:
+
+```bash
+cd frontend
+npm ci
+npm run lint && npm run typecheck && npm run build
+```
 
 ## How this project is built
 
