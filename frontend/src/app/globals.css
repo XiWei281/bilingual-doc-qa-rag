@@ -1,57 +1,108 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Dark mode follows the OS setting (spec UI-6). */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+/*
+ * shadcn/ui neutral theme, warmed slightly, with one accent (spec UI-4):
+ * a deep teal used for citations, the active item and focus. No violet, no gradients.
+ */
 :root {
-  --bg: #f7f7f8;
-  --fg: #1a1a1a;
-  --muted: #6b6b70;
-  --card: #ffffff;
-  --border: #e4e4e7;
-  --ok: #15803d;
-  --down: #b91c1c;
+  --radius: 0.5rem;
+  --background: oklch(0.99 0.002 90);
+  --foreground: oklch(0.18 0.005 60);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.005 60);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.005 60);
+  --primary: oklch(0.22 0.006 60);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.96 0.003 90);
+  --secondary-foreground: oklch(0.22 0.006 60);
+  --muted: oklch(0.96 0.003 90);
+  --muted-foreground: oklch(0.5 0.008 60);
+  --accent: oklch(0.95 0.004 90);
+  --accent-foreground: oklch(0.22 0.006 60);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.91 0.004 90);
+  --input: oklch(0.91 0.004 90);
+  --ring: oklch(0.52 0.09 185);
+  --brand: oklch(0.48 0.085 185);
+  --brand-foreground: oklch(0.985 0 0);
+  --brand-soft: oklch(0.95 0.025 185);
+  --success: oklch(0.52 0.12 150);
+  --warning: oklch(0.6 0.13 70);
 }
 
-* {
-  box-sizing: border-box;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.16 0.004 60);
+    --foreground: oklch(0.96 0.003 90);
+    --card: oklch(0.2 0.005 60);
+    --card-foreground: oklch(0.96 0.003 90);
+    --popover: oklch(0.21 0.005 60);
+    --popover-foreground: oklch(0.96 0.003 90);
+    --primary: oklch(0.93 0.004 90);
+    --primary-foreground: oklch(0.2 0.005 60);
+    --secondary: oklch(0.26 0.005 60);
+    --secondary-foreground: oklch(0.96 0.003 90);
+    --muted: oklch(0.26 0.005 60);
+    --muted-foreground: oklch(0.7 0.006 60);
+    --accent: oklch(0.27 0.005 60);
+    --accent-foreground: oklch(0.96 0.003 90);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.7 0.09 185);
+    --brand: oklch(0.74 0.09 185);
+    --brand-foreground: oklch(0.18 0.005 60);
+    --brand-soft: oklch(0.3 0.04 185);
+    --success: oklch(0.72 0.13 150);
+    --warning: oklch(0.78 0.13 75);
+  }
 }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+@theme inline {
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
 }
 
-.container {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 48px 24px;
-}
-
-.muted {
-  color: var(--muted);
-}
-
-.card {
-  margin-top: 24px;
-  padding: 20px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-
-.card h2 {
-  margin: 0 0 8px;
-  font-size: 1rem;
-}
-
-.status-ok {
-  color: var(--ok);
-}
-
-.status-down {
-  color: var(--down);
-}
-
-.status-checking {
-  color: var(--muted);
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  /* Buttons press on click (taste skill rule 5), never under reduced motion. */
+  button:not(:disabled):active {
+    @apply motion-safe:translate-y-px;
+  }
 }
