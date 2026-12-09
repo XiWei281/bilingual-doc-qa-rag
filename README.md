@@ -59,6 +59,21 @@ npm ci
 npm run lint && npm run typecheck && npm run build
 ```
 
+## Retrieval evaluation
+
+Measures how well search finds the right passage, without calling the answer model.
+
+1. Put your documents in `backend/eval/docs/`.
+2. Write `backend/eval/questions.json` (format: `backend/eval/questions.example.json`; at least 20 questions, Vietnamese and English, including some with no answer: `"expected": []`).
+3. Run both modes:
+
+```bash
+docker compose run --rm backend python -m eval.run_eval --mode vector
+docker compose run --rm backend python -m eval.run_eval --mode hybrid
+```
+
+Documents are embedded once into a separate `rag_eval` database (`--reingest` to redo). Results are saved to `backend/eval/results/`. The docs, questions and results are gitignored and never committed.
+
 ## How this project is built
 
 Spec-driven development: every change starts from `spec.md`. Each pull request references the requirement IDs (`FR-…`, `AC-…`) it implements; changing behavior means changing the spec first in its own PR.

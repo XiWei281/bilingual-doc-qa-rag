@@ -26,6 +26,8 @@ services:
       - "8000:8000"
     volumes:
       - ./data/uploads:/data/uploads
+      # private eval docs/questions/results stay on the host, never in the image (spec 9.7)
+      - ./backend/eval:/app/eval
     depends_on:
       db:
         condition: service_healthy

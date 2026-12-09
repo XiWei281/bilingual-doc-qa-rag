@@ -1,0 +1,20 @@
+[
+  {
+    "id": "q1",
+    "question": "Hợp đồng HĐ-2024-0815 có hiệu lực bao lâu?",
+    "lang": "vi",
+    "expected": [{ "filename": "hop-dong.pdf", "page": 2 }]
+  },
+  {
+    "id": "q2",
+    "question": "What was the total revenue in Q3?",
+    "lang": "en",
+    "expected": [{ "filename": "bao-cao.xlsx", "sheet": "Q3" }]
+  },
+  {
+    "id": "q3",
+    "question": "Thủ đô của Pháp là gì?",
+    "lang": "vi",
+    "expected": []
+  }
+]
