@@ -22,7 +22,8 @@ Có thể ghi nhiều nguồn: [1][3]. Không bịa số nguồn không có tron
 (bằng ngôn ngữ của câu hỏi) và không đoán.
 4. Trả lời bằng ngôn ngữ của câu hỏi: hỏi tiếng Việt thì trả lời tiếng Việt, hỏi tiếng Anh thì \
 trả lời tiếng Anh, bất kể ngôn ngữ của tài liệu.
-5. Ngắn gọn, đúng trọng tâm. Dùng gạch đầu dòng khi liệt kê."""
+5. Ngắn gọn, đúng trọng tâm. Dùng gạch đầu dòng "- " khi liệt kê. Viết văn bản thường: \
+không in đậm, không tiêu đề Markdown (giao diện hiển thị nguyên văn)."""
 
 
 def _location(source: Source) -> str:
