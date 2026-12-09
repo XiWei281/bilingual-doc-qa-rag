@@ -124,6 +124,10 @@ Mục tiêu: giao diện gọn, có chủ đích, **không có "vẻ AI làm"** 
 - **UI-5 Chữ:** một font sans hỗ trợ đầy đủ tiếng Việt có dấu, nạp qua `next/font` với subset `vietnamese`.
 - **UI-6** Hỗ trợ sáng/tối theo cài đặt hệ thống (biến màu của shadcn), bố cục dùng được từ 360 px (điện thoại) trở lên, điều khiển được bằng bàn phím.
 
+### 6.2 Mã truy cập (khi đưa app ra Internet)
+
+App không có đăng nhập. Khi chạy công khai (ví dụ qua Cloudflare Tunnel), đặt `ACCESS_KEY` trong `.env`: mọi request `/api/*` (trừ `/api/health` và preflight `OPTIONS`) phải có header `X-Access-Key` đúng mã, sai thì `401 UNAUTHORIZED`. Frontend gặp 401 thì hiện hộp thoại nhập mã, lưu mã trong `localStorage` của trình duyệt. Để trống `ACCESS_KEY` = không kiểm tra (chạy local). Allen chốt 2026-12-09.
+
 ## 7. Mô hình dữ liệu
 
 ```sql
@@ -337,6 +341,7 @@ TOP_K=6
 CANDIDATES=20
 MIN_SCORE=0.5
 MAX_UPLOAD_MB=20
+ACCESS_KEY=
 DATABASE_URL=postgresql+psycopg://rag:rag@db:5432/rag
 NEXT_PUBLIC_API_URL=http://localhost:8000/api
 ```

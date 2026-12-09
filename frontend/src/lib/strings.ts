@@ -69,6 +69,12 @@ export const strings = {
     deleteConfirm: "Xóa hội thoại",
     actions: "Tùy chọn hội thoại",
   },
+  access: {
+    title: "Nhập mã truy cập",
+    description: "App này cần mã truy cập. Hỏi chủ app để lấy mã.",
+    label: "Mã truy cập",
+    submit: "Vào app",
+  },
   errors: {
     network: "Không kết nối được máy chủ",
     generic: "Đã có lỗi, thử lại sau",
