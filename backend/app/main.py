@@ -1,3 +1,6 @@
+import threading
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -6,6 +9,7 @@ from fastapi.responses import JSONResponse
 from app.api import conversations, documents, health
 from app.config import get_settings
 from app.errors import AppError, not_found
+from app.services.ingestion import resume_unfinished
 
 
 async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
@@ -22,9 +26,16 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     )
 
 
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Documents interrupted by a restart would stay `processing` forever otherwise.
+    threading.Thread(target=resume_unfinished, daemon=True).start()
+    yield
+
+
 def create_app() -> FastAPI:
     settings = get_settings()  # fails fast if GEMINI_API_KEY is missing
-    app = FastAPI(title="Bilingual Doc Q&A RAG")
+    app = FastAPI(title="Bilingual Doc Q&A RAG", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
