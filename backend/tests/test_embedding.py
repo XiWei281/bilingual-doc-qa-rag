@@ -46,3 +46,29 @@ def test_no_retry_on_400(fake_gemini, monkeypatch):
     with pytest.raises(LLMError):
         embedding.embed_query("q")
     assert calls["n"] == 1
+
+
+def test_429_waits_for_google_retry_delay(fake_gemini, monkeypatch):
+    from app.services import gemini
+
+    waits: list[float] = []
+    monkeypatch.setattr(gemini.time, "sleep", waits.append)
+    calls = {"n": 0}
+    real = fake_gemini.embed_content
+    quota = {
+        "error": {
+            "code": 429,
+            "message": "quota",
+            "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "55s"}],
+        }
+    }
+
+    def limited(**kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise errors.ClientError(429, quota)
+        return real(**kwargs)
+
+    monkeypatch.setattr(fake_gemini, "embed_content", limited)
+    assert len(embedding.embed_query("q")) == 768
+    assert waits == [56.0]
