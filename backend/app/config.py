@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     # Required: the backend refuses to start without it (spec section 10).
     gemini_api_key: str = Field(min_length=1)
 
-    chat_model: str = "gemini-3.8-flash"
+    chat_model: str = "gemini-3.5-flash-lite"
     embedding_model: str = "gemini-embedding-001"
     embedding_dim: int = 768
     ocr_model: str = "gemini-3.5-flash-lite"
