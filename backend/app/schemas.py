@@ -19,3 +19,34 @@ class Document(BaseModel):
     progress: str | None
     chunk_count: int
     created_at: datetime
+
+
+class ConversationCreate(BaseModel):
+    title: str | None = None
+
+
+class Conversation(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    title: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class Message(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    role: str
+    content: str
+    citations: list[dict] | None
+    created_at: datetime
+
+
+class ConversationDetail(Conversation):
+    messages: list[Message]
+
+
+class MessageCreate(BaseModel):
+    content: str
