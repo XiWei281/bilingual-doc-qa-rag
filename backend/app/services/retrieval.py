@@ -29,14 +29,15 @@ vec AS (
     LIMIT :candidates
 ),
 kw AS (
-    -- ponytail: OR of the question's terms (websearch ANDs them, which natural questions
-    -- never satisfy). A "-word" negation becomes "| !word"; fine for a Q&A box.
+    -- Keyword search only on the question's codes/numbers (tokens with a digit), OR-ed.
+    -- Matching all words let common ones ("how", "is", "bao") flood the list from big
+    -- documents and push the right vector hits out of top_k (found in the real-key test).
     SELECT id,
            row_number() OVER (ORDER BY ts_rank_cd(content_tsv, query) DESC) AS rank
     FROM ready,
-         CAST(replace(CAST(websearch_to_tsquery('simple', :question) AS text), ' & ', ' | ')
+         CAST(replace(CAST(websearch_to_tsquery('simple', :codes) AS text), ' & ', ' | ')
               AS tsquery) AS query
-    WHERE :hybrid AND content_tsv @@ query
+    WHERE :hybrid AND :codes <> '' AND content_tsv @@ query
     ORDER BY ts_rank_cd(content_tsv, query) DESC
     LIMIT :candidates
 ),
@@ -101,7 +102,6 @@ def retrieve(
         _SQL,
         {
             "qvec": "[" + ",".join(f"{v:.7f}" for v in query_vector) + "]",
-            "question": question,
             "codes": " ".join(_CODE.findall(question)),
             "hybrid": mode == "hybrid",
             "candidates": settings.candidates,

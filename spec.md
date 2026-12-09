@@ -244,9 +244,9 @@ Chuẩn hóa: Unicode NFC (quan trọng cho tiếng Việt), gộp khoảng tr�
 Kết hợp tìm theo nghĩa (vector) và tìm theo từ khóa (full-text), cả hai đều trong PostgreSQL, không thêm service.
 
 1. **Vector:** nhúng câu hỏi → lấy top `CANDIDATES = 20` chunk theo cosine distance (pgvector, HNSW).
-2. **Từ khóa:** `websearch_to_tsquery('simple', câu hỏi)` rồi đổi các phép AND (`&`) thành OR (`|`), để chunk chỉ cần chứa **bất kỳ** từ nào của câu hỏi (câu hỏi tự nhiên có "là", "gì", "what"… mà tài liệu không có, nên AND gần như không bao giờ khớp). Chạy trên cột `content_tsv` → lấy top 20 theo `ts_rank_cd` (chunk khớp nhiều từ xếp cao hơn). Allen chốt 2026-12-09. Cấu hình `simple` (không stemming) vì Postgres không có từ điển tiếng Việt; vẫn hoạt động cho cả Việt và Anh, mạnh nhất với mã số, tên riêng, con số.
+2. **Từ khóa:** chỉ tìm các **mã/số** trong câu hỏi (từ có chứa chữ số, ví dụ `HĐ-2024-0815`, `2024`), nối bằng OR, qua `websearch_to_tsquery('simple', …)` trên cột `content_tsv` → lấy top 20 theo `ts_rank_cd`. Câu hỏi không có mã/số thì chỉ dùng vector. Lý do (test với key thật 2026-12-09): khi OR toàn bộ từ, các từ thông dụng ("how", "is", "bao", "nhiêu"…) khớp hàng loạt chunk của tài liệu lớn, đẩy chunk đúng của vector ra khỏi top K. Cấu hình `simple` (không stemming) vì Postgres không có từ điển tiếng Việt.
 3. **Gộp bằng RRF** (Reciprocal Rank Fusion): `score = Σ 1/(60 + rank)` trên hai danh sách → lấy top `TOP_K = 6`.
-4. **Không tìm thấy** (FR-CHAT-7) khi: chunk vector tốt nhất có độ tương đồng < `MIN_SCORE = 0.5` **và** không có **mã/số** nào trong câu hỏi (từ có chứa chữ số, ví dụ `HĐ-2024-0815`, `2024`) xuất hiện trong tài liệu. Từ thông thường không tính, vì với OR chúng gần như luôn khớp. (Giá trị khởi điểm, sẽ chỉnh khi thử với tài liệu thật.)
+4. **Không tìm thấy** (FR-CHAT-7) khi: chunk vector tốt nhất có độ tương đồng < `MIN_SCORE = 0.5` **và** không có **mã/số** nào trong câu hỏi (từ có chứa chữ số, ví dụ `HĐ-2024-0815`, `2024`) xuất hiện trong tài liệu. (Giá trị khởi điểm, sẽ chỉnh khi thử với tài liệu thật.)
 5. Câu hỏi nối tiếp: dùng câu hỏi hiện tại (không viết lại câu hỏi bằng LLM, giữ đơn giản).
 6. Tất cả gói trong **một câu SQL** (2 CTE + gộp RRF) ở `services/retrieval.py`.
 7. `score` trả về trong trích dẫn = điểm RRF; kèm `vector_similarity` để debug.
